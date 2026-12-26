@@ -17,7 +17,7 @@ Patched GNU/Linux kernels that support secure boot, along with hibernation suppo
 
 ### Fedora Linux
 
-Quick install
+Quick Install
 
 ```bash
 sudo dnf copr enable vj-unix/fedora-kernel-hibernate-sb
@@ -25,9 +25,9 @@ sudo dnf install fedora-kernel-hibernate-sb
 sudo hibernate-kernel-setup
 sudo reboot
 ```
-On first setup, choose a one-time password when asked. At the blue MOK Manager screen after rebooting, select **Enroll MOK** and enter the password you have just created..
+On first setup, choose a one-time password when asked, and enter it. At the blue MOK Manager screen after rebooting, select **Enroll MOK** and enter the password you have just created.
 
-See [Fedora installation instructions](patches/INSTALLATION-FEDORA.md) for more in-depth instructions and uninstallation guide.
+See [Fedora installation instructions](fedora/INSTALLATION-FEDORA.md) for more in-depth instructions and uninstallation guide.
 
 
 ## Credits and license
