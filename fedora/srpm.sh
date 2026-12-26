@@ -9,7 +9,7 @@ cd /build
 koji download-build --arch=src kernel-$KVER
 rpm -Uvh --define "_topdir $TOP" kernel-$KVER.src.rpm
 
-cp /work/0001-lockdown-hibernate.patch $TOP/SOURCES/
+cp /work/patches/0001-lockdown-hibernate.patch $TOP/SOURCES/
 cd $TOP/SPECS
 sed -i '/^Patch999999/i Patch2: 0001-lockdown-hibernate.patch' kernel.spec
 sed -i '/^ApplyOptionalPatch linux-kernel-test.patch/i ApplyOptionalPatch 0001-lockdown-hibernate.patch' kernel.spec
@@ -30,7 +30,7 @@ OUT=$(copr-cli build --nowait --timeout 36000 --chroot "fedora-${KVER##*.fc}-x86
 echo "$OUT"
 ID=$(echo "$OUT" | awk '/^Created builds:/ {print $3}')
 
-sed "s/@KVER@/$KVER/" /work/meta/fedora-kernel-hibernate-sb.spec > $TOP/SPECS/meta.spec
-cp /work/meta/95-hibernate-sign.install /work/meta/hibernate-kernel-setup $TOP/SOURCES/
+sed "s/@KVER@/$KVER/" /work/fedora/meta/fedora-kernel-hibernate-sb.spec > $TOP/SPECS/meta.spec
+cp /work/fedora/meta/95-hibernate-sign.install /work/fedora/meta/hibernate-kernel-setup $TOP/SOURCES/
 rpmbuild -bs --define "_topdir $TOP" --define "_srcrpmdir /build/meta" $TOP/SPECS/meta.spec
 copr-cli build --nowait --after-build-id "$ID" --chroot "fedora-${KVER##*.fc}-x86_64" "$COPR_PROJECT" /build/meta/*.src.rpm
