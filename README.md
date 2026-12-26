@@ -1,6 +1,9 @@
 # linux-hibernate-secureboot
 Patched GNU/Linux kernels that support secure boot, along with hibernation support for various Linux distributions.
 
+> [!IMPORTANT]
+> Your swapfile/partition must be encrypted. Without the swap being encrypted, an attacker may be able to modify the hibernation image while your computer is offline. Zram does not count; the swap must be on an actual storage device
+
 > [!CAUTION]
 > There are some risks involved from using this custom kernel, so please **use at your own risk**! Risks may include:
 
