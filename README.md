@@ -6,13 +6,12 @@ Patched GNU/Linux kernels that support secure boot, along with hibernation suppo
 
 > [!CAUTION]
 > There are some risks involved from using this custom kernel, so please **use at your own risk**! Risks may include:
-
-- **Weaker security.** The patch relaxes kernel lockdown. Someone with root on the running system could tamper with the hibernation image and run code inside the kernel on resume. Disk encryption protects the image while the machine is off, but not while the kernel is running.
-- **Trust.** As this is a modified kernel, it runs with full control of your machine. I can assure you that this is safe from malware, but you can always fork or maintain your own version if you don't trust this.
-- **Signing key.** Your key is stored without a passphrase so new kernels can be signed automatically. Anyone with root can use it.
-- **Boot or data loss.** A kernel may fail to boot or resume. Back up first and keep your distribution's stock kernel installed.
-- **Delayed updates.** Builds can lag behind a distribution's security updates, or stop if the patch no longer applies.
-- **Memory on disk.** The hibernation image contains passwords and keys. Use full disk encryption, including your swapfile/partition. Without this, there is no point because an attacker could change your hibernate image while the computer is offline.
+> - **Weaker security** - The patch relaxes kernel lockdown. Someone with root on the running system could tamper with the hibernation image and run code inside the kernel on resume. Disk encryption protects the image while the machine is off, but not while the kernel is running.
+> - **Trust** - As this is a modified kernel, it runs with full control of your machine.  Review the [patch](patches/0001-lockdown-hibernate.patch) and build scripts, or fork and build your own.
+> - **Signing key** - Your key is stored without a passphrase so new kernels can be signed automatically. Anyone with root can use it.
+> - **Boot or data loss** - A kernel may fail to boot or resume. Back up first and keep your distribution's stock kernel installed.
+> - **Delayed updates** - Builds can lag behind a distribution's security updates, or stop if the patch no longer applies.
+> - **Memory on disk** - The hibernation image contains passwords and keys. Use full disk encryption, including your swapfile/partition. Without this, there is no point because an attacker could change your hibernate image while the computer is offline.
 
 ## Credits and license
 
