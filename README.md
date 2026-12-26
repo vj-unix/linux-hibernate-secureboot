@@ -2,7 +2,7 @@
 Patched GNU/Linux kernels that support secure boot, along with hibernation support for various Linux distributions.
 
 > [!CAUTION]
-> There are some risks involved from using this custom kernel, so please **use at your own risk**!
+> There are some risks involved from using this custom kernel, so please **use at your own risk**! Risks may include:
 
 - **Weaker security.** The patch relaxes kernel lockdown. Someone with root on the running system could tamper with the hibernation image and run code inside the kernel on resume. Disk encryption protects the image while the machine is off, but not while the kernel is running.
 - **Trust.** As this is a modified kernel, it runs with full control of your machine. I can assure you that this is safe from malware, but you can always fork or maintain your own version if you don't trust this.
