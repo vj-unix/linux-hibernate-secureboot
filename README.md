@@ -13,6 +13,23 @@ Patched GNU/Linux kernels that support secure boot, along with hibernation suppo
 > - **Delayed updates** - Builds can lag behind a distribution's security updates, or stop if the patch no longer applies.
 > - **Memory on disk** - The hibernation image contains passwords and keys. Use full disk encryption, including your swapfile/partition. Without this, there is no point because an attacker could change your hibernate image while the computer is offline.
 
+## Installation
+
+### Fedora Linux
+
+Quick install
+
+```bash
+sudo dnf copr enable vj-unix/fedora-kernel-hibernate-sb
+sudo dnf install fedora-kernel-hibernate-sb
+sudo hibernate-kernel-setup
+sudo reboot
+```
+On first setup, choose a one-time password when asked. At the blue MOK Manager screen after rebooting, select **Enroll MOK** and enter the password you have just created..
+
+See [Fedora installation instructions](patches/INSTALLATION-FEDORA.md) for more in-depth instructions and uninstallation guide.
+
+
 ## Credits and license
 
 The patch comes from [this gist](https://gist.github.com/kelvie/917d456cb572325aae8e3bd94a9c1350) by kelvie, using VinVel’s 7.1.13 update. This repository is licensed under the GNU General Public License v2.0.
