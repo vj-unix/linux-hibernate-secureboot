@@ -3,12 +3,9 @@ There are two ways, via swapfile and swap partition.
 
 ### Swapfile
 
-Ubuntu does have a swapfile by default, but you can verify with:
-
+Ubuntu does have a swapfile by default, but you can verify with:\
 ```swapon --show```
-
-You should see something like:
-
+You should see something like:\
 ```NAME      TYPE SIZE USED PRIO```
 ```/swap.img file   4G   0B   -1```
 
