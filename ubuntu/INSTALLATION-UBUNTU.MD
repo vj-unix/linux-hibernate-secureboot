@@ -1,7 +1,8 @@
 ## Prerequisites
 There are two ways, via swapfile and swap partition.
 
-### Swapfile
+<details>
+<summary>### Swapfile</summary>
 
 Ubuntu does have a swapfile by default, but you can verify with:
 ```swapon --show```
@@ -26,4 +27,5 @@ The string of numbers it prints out is the resume offset. In my case, it is ```1
 You must also apply this to /etc/default/grub, to the right of the ```resume=UUID=``` text, and add: ```resume_offset=[OFFSET]```
 For example:
 ```GRUB_CMDLINE_LINUX_DEFAULT="quiet splash resume=UUID=932eb8b5-e770-4bcd-95bd-e9088367d900 resume_offset=1675264" # Example
+</details>
 
