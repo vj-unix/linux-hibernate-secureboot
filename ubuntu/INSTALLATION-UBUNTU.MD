@@ -39,9 +39,10 @@ For example:
 <details>
 <summary>Swap partition (custom configurations)</summary>
 
-1. Verify that you have a swap partition in the first place with ```swapon --show```.
+1. Verify that you have a swap partition in the first place with ```swapon --show```
+
 You should get something like:
-```NAME           TYPE      SIZE USED PRIO
+```NAME           TYPE      SIZE USED PRIO\
 /dev/nvme0n1p3 partition  16G   0B   -2```
 
 2. Find the UUID of your swap partition. You can find it with:
