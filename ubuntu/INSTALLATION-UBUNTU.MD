@@ -43,6 +43,7 @@ For example:
 
 You should get something like:
 ```NAME           TYPE      SIZE USED PRIO```
+
 ```/dev/nvme0n1p3 partition  16G   0B   -2```
 
 2. Find the UUID of your swap partition. You can find it with:
