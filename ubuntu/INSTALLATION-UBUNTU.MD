@@ -6,8 +6,8 @@ There are two ways, via swapfile and swap partition.
 Ubuntu does have a swapfile by default, but you can verify with:
 ```swapon --show```
 You should see something like:
-```NAME      TYPE SIZE USED PRIO
-/swap.img file   4G   0B   -1```
+```NAME      TYPE SIZE USED PRIO```
+```/swap.img file   4G   0B   -1```
 Also, make sure that your swap is 1.5x-2.0x your RAM. For example, if you have 8 GB of RAM, you should ideally have 11-12 GB of swap memory.
 You must then configure GRUB accordingly. Firstly, you must find the UUID of your swapfile. You can do this by running:
 ```sudo findmnt -no UUID -T /swap.img```
