@@ -12,6 +12,7 @@ You should see something like:\
 Also, make sure that your swap is 1.5x-2.0x your RAM. For example, if you have 8 GB of RAM, you should ideally have 11-12 GB of swap memory.
 You must then configure GRUB accordingly. Firstly, you must find the UUID of your swapfile. You can do this by running:\
 ```sudo findmnt -no UUID -T /swap.img```\
+
 The string of numbers and letters it prints out is the UUID.\
 You must then go into /etc/default/grub and set the UUID of the swapfile, in the ```resume=UUID=``` argument which must be placed in the ```GRUB_CMDLINE_LINUX``` line\
 
