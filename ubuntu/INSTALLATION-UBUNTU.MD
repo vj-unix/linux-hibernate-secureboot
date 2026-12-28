@@ -1,9 +1,11 @@
+This guide should also work on Ubuntu-derived distributions, such as Linux Mint and Zorin OS.
+
 ## Prerequisites
 
 There are two ways to set up hibernation: using a swapfile or a swap partition.
 
 <details>
-<summary>Swapfile (default on Ubuntu)</summary>
+<summary>Swapfile (default on Ubuntu and derivatives)</summary>
 
 1. Ubuntu uses a swapfile by default, but you can verify this with:
 
