@@ -54,8 +54,13 @@ dir=/root/hibernate-mok
 sign() {
     case $1 in *+hibernate-generic) ;; *) return 0 ;; esac
     img=/boot/vmlinuz-$1
-    [ -f "$img" ] && [ -f "$dir/key.pem" ] || return 0
+    [ -f "$img" ] || return 0
     sbverify --cert "$dir/cert.pem" "$img" >/dev/null 2>&1 && return 0
+    if [ ! -f "$dir/key.pem" ]; then
+        echo "WARNING: $img is NOT signed: $dir/key.pem is missing." >&2
+        echo "Restore the key and run /usr/lib/linux-hibernate-secureboot/sign-kernel before rebooting." >&2
+        return 0
+    fi
     sbsign --key "$dir/key.pem" --cert "$dir/cert.pem" --output "$img" "$img"
 }
 if [ -n "${1:-}" ]; then
@@ -80,7 +85,7 @@ cat > debian/postinst <<'EOT'
 set -e
 dir=/root/hibernate-mok
 if [ "$1" = configure ]; then
-    if [ ! -f "$dir/key.pem" ]; then
+    if [ ! -f "$dir/cert.pem" ]; then
         mkdir -p -m 700 "$dir"
         (umask 077; openssl req -new -x509 -newkey rsa:2048 -nodes -days 3650 \
             -subj "/CN=hibernate-mok/" -keyout "$dir/key.pem" -out "$dir/cert.pem")
