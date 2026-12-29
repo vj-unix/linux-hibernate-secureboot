@@ -13,7 +13,7 @@ work=${WORKDIR:-$HOME/ubuntu-kernel-build}
 [ ! -e "$work" ] || { echo "$work exists; remove it or set WORKDIR" >&2; exit 1; }
 mkdir -p "$work" && cd "$work"
 
-apt-get source linux
+apt-get source "linux${SOURCE_VERSION:+=$SOURCE_VERSION}"
 cd linux-*/
 
 # Code changes only: the documentation hunk does not apply to Ubuntu.
@@ -53,6 +53,7 @@ fi
 
 if [ "$mode" = source ]; then
     dpkg-buildpackage -S -sa -d -us -uc
+    SERIES=$series bash "$repo/ubuntu/meta.sh" "$upstream-$new_abi+hibernate.$upload${REBUILD:+.$REBUILD}" "$work"
 else
     fakeroot debian/rules binary-headers binary-generic
 fi

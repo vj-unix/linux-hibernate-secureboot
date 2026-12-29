@@ -106,7 +106,7 @@ jobs:
             "$GNUPGHOME/pass" > "$GNUPGHOME/sign"
           chmod +x "$GNUPGHOME/sign"
           cd "$RUNNER_TEMP/ppa"
-          debsign -p"$GNUPGHOME/sign" -k"$key" linux_*_source.changes
+          for f in *_source.changes; do debsign -p"$GNUPGHOME/sign" -k"$key" "$f"; done
           if [ "${{ inputs.dry_run }}" != true ]; then
-            dput "ppa:$PPA" linux_*_source.changes
+            for f in *_source.changes; do dput "ppa:$PPA" "$f"; done
           fi
