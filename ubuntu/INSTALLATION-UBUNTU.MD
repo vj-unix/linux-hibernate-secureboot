@@ -100,72 +100,22 @@ There are two ways to set up hibernation: using a swapfile or a swap partition.
 
 ## Install the kernel
 
-1. Add the PPA:
+```bash
+sudo add-apt-repository ppa:vj-unix/ubuntu-hibernate-secureboot
+sudo apt update
+sudo apt install linux-hibernate-secureboot
+```
 
-   ```bash
-   sudo add-apt-repository ppa:vj-unix/ubuntu-hibernate-secureboot
-   sudo apt update
-   ```
+This installs the newest patched kernel, creates a signing key in `/root/hibernate-mok`, signs the kernel and adds the `lockdown_hibernate` boot option. The key has no passphrase, so anyone with root access can use it.
 
-2. Install the kernel and the signing tools:
+## Enroll the signing key (only once)
 
-   ```bash
-   VER=$(apt-cache search --names-only '^linux-image-unsigned-.*\+hibernate-generic$' | awk '{print $1}' | sed 's/^linux-image-unsigned-//' | sort -V | tail -n1)
-   echo "$VER"   # should print a version ending in +hibernate-generic
-   sudo apt install linux-image-unsigned-$VER linux-modules-$VER linux-headers-$VER sbsigntool mokutil openssl
-   ```
+```bash
+sudo mokutil --import /root/hibernate-mok/cert.der
+sudo reboot
+```
 
-**Don't reboot yet.** The kernel must be signed first.
-
-## Sign the kernel for Secure Boot
-
-1. Open a root shell:
-
-   ```bash
-   sudo -i
-   ```
-
-2. Create a signing key (only once). It has no passphrase, so anyone with root access can use it:
-
-   ```bash
-   mkdir -p -m 700 /root/hibernate-mok
-   cd /root/hibernate-mok
-   openssl req -new -x509 -newkey rsa:2048 -nodes -days 3650 \
-     -subj "/CN=hibernate-mok/" -keyout key.pem -out cert.pem
-   openssl x509 -in cert.pem -outform DER -out cert.der
-   ```
-
-3. Sign the kernel and check the signature:
-
-   ```bash
-   cd /root/hibernate-mok
-   K=$(ls /boot/vmlinuz-*+hibernate-generic | sort -V | tail -n1)
-   echo "$K"   # the newest +hibernate kernel
-   sbsign --key key.pem --cert cert.pem --output $K $K
-   sbverify --cert cert.pem $K
-   ```
-
-4. Enroll the key (only once), setting a one-time password when asked, then leave the root shell:
-
-   ```bash
-   mokutil --import cert.der
-   exit
-   ```
-
-## Enable hibernation and reboot
-
-1. Add `lockdown_hibernate` to `GRUB_CMDLINE_LINUX_DEFAULT` in `/etc/default/grub`, keeping your `resume` options.
-
-2. Update GRUB and reboot:
-
-   ```bash
-   sudo update-grub
-   sudo reboot
-   ```
-
-3. On the blue screen, choose **Enroll MOK → Continue → Yes**, enter the one-time password, and reboot.
-
-4. If another kernel boots, pick the `+hibernate` one under **Advanced options for Ubuntu**.
+Set a one-time password when asked. On the blue screen, choose **Enroll MOK → Continue → Yes**, enter it, and reboot. If another kernel boots, pick the `+hibernate` one under **Advanced options for Ubuntu**.
 
 ## Test
 
@@ -177,11 +127,11 @@ sudo systemctl hibernate
 
 ## Updates
 
-New kernel versions are **not installed automatically** by `apt upgrade`, because each has a different package name. To update, run the commands in step 2 of **Install the kernel** again (after `sudo apt update`), then repeat step 3 of **Sign the kernel** before rebooting. Your key only needs to be enrolled once.
+`sudo apt update && sudo apt upgrade` installs new versions of this kernel and signs them automatically. Check the output for errors before rebooting. New versions can lag behind Ubuntu's.
 
 ## Troubleshooting
 
-- **"bad shim signature":** the kernel isn't signed with an enrolled key. Boot the stock kernel and repeat the signing steps.
+- **"bad shim signature":** boot the stock kernel, run `sudo /usr/lib/linux-hibernate-secureboot/sign-kernel`, and check that you enrolled the key.
 - **Stuck on the splash screen when resuming:** the disk passphrase prompt may be hidden. Type your passphrase and press Enter.
 - **Returns to the lock screen:** check `sudo journalctl -b -k | grep "PM:"`. "Image allocation is short" means there wasn't enough free memory.
 - **Freezes after resume in a VM:** Virtio graphics froze in testing, while QXL worked.
@@ -189,11 +139,10 @@ New kernel versions are **not installed automatically** by `apt upgrade`, becaus
 
 ## Uninstall
 
-Boot the stock kernel, then remove all installed `+hibernate` kernels:
+Boot the stock kernel, then run:
 
 ```bash
-sudo apt remove $(dpkg-query -W -f='${Package}\n' 'linux-*+hibernate*')
+sudo apt purge linux-hibernate-secureboot $(dpkg-query -W -f='${Package}\n' 'linux-*+hibernate*')
+sudo update-grub
 sudo add-apt-repository --remove ppa:vj-unix/ubuntu-hibernate-secureboot
 ```
-
-Then remove `lockdown_hibernate` from `/etc/default/grub` and run `sudo update-grub`.
