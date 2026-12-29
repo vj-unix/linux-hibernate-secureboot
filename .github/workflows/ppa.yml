@@ -2,12 +2,13 @@ name: Upload kernel to PPA
 
 on:
   schedule:
-    - cron: "17 */6 * * *"
+    - cron: "55 9 * * *"
+    - cron: "17 15 * * *"
   workflow_dispatch:
     inputs:
-      rebuild:
-        description: "Rebuild number (use after a failed build of the same version)"
-        default: ""
+      kver:
+        description: "Ubuntu kernel version, e.g. 7.0.0-56.56 (leave empty for the latest)"
+        required: false
       dry_run:
         description: "Prepare and sign, but don't upload"
         type: boolean
@@ -26,7 +27,6 @@ jobs:
       PPA: ${{ vars.PPA_NAME }}   # owner/name
       DEBFULLNAME: ${{ vars.DEBFULLNAME }}
       DEBEMAIL: ${{ vars.DEBEMAIL }}
-      REBUILD: ${{ inputs.rebuild }}
     steps:
       - uses: actions/checkout@v4
 
@@ -39,21 +39,42 @@ jobs:
       - name: Check for a new kernel
         id: check
         shell: bash
+        env:
+          INPUT: ${{ inputs.kver }}
         run: |
           set -euo pipefail
-          base=$(apt-cache showsrc linux | awk '/^Version:/ {print $2}' | sort -V | tail -n1)
+          available=$(apt-cache showsrc linux | awk '/^Version:/ {print $2}' | sort -Vu)
+          base=${INPUT:-$(tail -n1 <<< "$available")}
+          grep -qxF -- "$base" <<< "$available" || { echo "$base is not in the Ubuntu archive. Available:"; echo "$available"; exit 1; }
+
           rev=${base##*-}; abi=${rev%%.*}; upload=${rev#*.}
-          version=${base%-*}-$((900 + abi))+hibernate.$upload${REBUILD:+.$REBUILD}
+          ours=${base%-*}-$((900 + abi))+hibernate.$upload
           owner=${PPA%/*}; name=${PPA#*/}
-          count=$(curl -fsS -G "https://api.launchpad.net/1.0/~$owner/+archive/ubuntu/$name" \
-            --data-urlencode ws.op=getPublishedSources \
-            --data-urlencode source_name=linux \
-            --data-urlencode exact_match=true \
-            --data-urlencode "version=$version" | jq '.entries | length')
-          echo "Ubuntu: $base, ours: $version, already in PPA: $count"
-          if [ "$count" = 0 ] || [ "${{ inputs.dry_run }}" = true ]; then
-            echo "needed=true" >> "$GITHUB_OUTPUT"
+          in_ppa() {
+            local count
+            count=$(curl -fsS -G "https://api.launchpad.net/1.0/~$owner/+archive/ubuntu/$name" \
+              --data-urlencode ws.op=getPublishedSources \
+              --data-urlencode source_name=linux \
+              --data-urlencode exact_match=true \
+              --data-urlencode "version=$1" | jq '.entries | length') || exit 1
+            [ "$count" -gt 0 ]
+          }
+
+          rebuild=
+          if in_ppa "$ours"; then
+            if [ -z "$INPUT" ] && [ "${{ inputs.dry_run }}" != true ]; then
+              echo "$base already submitted"; exit 0
+            fi
+            # Asked for by hand: use the next free rebuild number.
+            rebuild=1
+            while in_ppa "$ours.$rebuild"; do rebuild=$((rebuild + 1)); done
           fi
+          echo "Ubuntu: $base, ours: $ours${rebuild:+.$rebuild}"
+          {
+            echo "needed=true"
+            echo "base=$base"
+            echo "rebuild=$rebuild"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Install build tools
         if: steps.check.outputs.needed == 'true'
@@ -64,6 +85,9 @@ jobs:
 
       - name: Prepare source package
         if: steps.check.outputs.needed == 'true'
+        env:
+          SOURCE_VERSION: ${{ steps.check.outputs.base }}
+          REBUILD: ${{ steps.check.outputs.rebuild }}
         run: WORKDIR="$RUNNER_TEMP/ppa" ubuntu/build.sh source
 
       - name: Sign and upload
