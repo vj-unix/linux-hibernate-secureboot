@@ -1,5 +1,11 @@
 This guide should also work on Ubuntu-derived distributions, such as Linux Mint and Zorin OS.
 
+> [!IMPORTANT]
+> Your swap must be encrypted. A swap file inside a LUKS-encrypted root meets this. A swap partition needs its own persistent LUKS encryption, unlocked at boot (random-key encrypted swap can't resume).
+
+> [!WARNING]
+> This kernel has no Ubuntu ZFS or v4l2loopback modules. Don't use it if you boot from ZFS. Keep the stock kernel installed.
+
 ## Prerequisites
 
 There are two ways to set up hibernation: using a swapfile or a swap partition.
