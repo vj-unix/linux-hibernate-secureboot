@@ -117,6 +117,25 @@ sudo reboot
 
 Set a one-time password when asked. On the blue screen, choose **Enroll MOK → Continue → Yes**, enter it, and reboot. If another kernel boots, pick the `+hibernate` one under **Advanced options for Ubuntu**.
 
+## Optional: protect the signing key
+
+Anyone who steals the key can sign boot files that your computer will trust. For better protection, move it to an encrypted USB drive:
+
+```bash
+sudo cp /root/hibernate-mok/key.pem /path/to/encrypted-usb/
+sudo rm /root/hibernate-mok/key.pem
+```
+
+Keep `cert.pem` and `cert.der` where they are. Updates will then warn that the new kernel is unsigned. **Before rebooting**, plug in the drive and run:
+
+```bash
+sudo ln -s /path/to/encrypted-usb/key.pem /root/hibernate-mok/key.pem
+sudo /usr/lib/linux-hibernate-secureboot/sign-kernel
+sudo rm /root/hibernate-mok/key.pem   # removes only the link
+```
+
+Deleting a file may not erase it from an SSD. If that matters, create a new key and enroll it, keeping the private key off the internal disk, and remove the old one with `mokutil --delete`. This does not protect against an attacker with root while the drive is plugged in, or remove the other risks of relaxing lockdown.
+
 ## Test
 
 ```bash
