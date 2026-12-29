@@ -139,8 +139,9 @@ Deleting a file may not erase it from an SSD. If that matters, create a new key 
 ## Test
 
 ```bash
-uname -r              # should contain +hibernate
-mokutil --sb-state    # should say SecureBoot enabled
+uname -r                          # should contain +hibernate
+mokutil --sb-state                # should say SecureBoot enabled
+cat /sys/kernel/security/lockdown # should say [integrity]
 sudo systemctl hibernate
 ```
 
