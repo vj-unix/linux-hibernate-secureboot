@@ -35,7 +35,7 @@ Quick Install
 
 Tested only in a virtual machine. This kernel has **no Ubuntu ZFS or v4l2loopback modules**, so don't use it if you boot from ZFS.
 
-**Set up swap and resume first**, using the [Ubuntu guide](ubuntu/INSTALLATION-UBUNTU.md). Then:
+**Set up swap and resume first**, using the [Ubuntu guide](ubuntu/INSTALLATION-UBUNTU.MD). Then:
 
 ```bash
 sudo add-apt-repository ppa:vj-unix/ubuntu-hibernate-secureboot
