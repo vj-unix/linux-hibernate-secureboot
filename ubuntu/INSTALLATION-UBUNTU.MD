@@ -175,7 +175,7 @@ Ubuntu usually hides the Hibernate option. First make sure `sudo systemctl hiber
    sudo apt install gnome-shell-extension-manager
    ```
 
-   Open it and search for **Hibernate Status Button**. Install it only if it's listed as compatible with your GNOME version.
+   Open it and search for **Power Off Options**, by axelitama. Install it only if it's listed as compatible with your GNOME version.
 
 3. **Other desktops**, such as KDE Plasma, should show Hibernate after step 1 without an extension.
 
