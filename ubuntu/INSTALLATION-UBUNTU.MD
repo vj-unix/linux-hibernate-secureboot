@@ -56,6 +56,7 @@ There are two ways to set up hibernation: using a swapfile or a swap partition.
 
    ```bash
    sudo update-grub
+   sudo dracut -f --regenerate-all
    ```
 
 </details>
@@ -94,6 +95,7 @@ There are two ways to set up hibernation: using a swapfile or a swap partition.
 
    ```bash
    sudo update-grub
+   sudo dracut -f --regenerate-all
    ```
 
 </details>
@@ -139,9 +141,8 @@ Deleting a file may not erase it from an SSD. If that matters, create a new key 
 ## Test
 
 ```bash
-uname -r                          # should contain +hibernate
-mokutil --sb-state                # should say SecureBoot enabled
-cat /sys/kernel/security/lockdown # should say [integrity]
+uname -r              # should contain +hibernate
+mokutil --sb-state    # should say SecureBoot enabled
 sudo systemctl hibernate
 ```
 
