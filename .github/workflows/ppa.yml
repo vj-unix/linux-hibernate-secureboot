@@ -1,8 +1,6 @@
 name: Upload kernel to PPA
 
 on:
-  schedule:
-    - cron: '38 11,23 * * *'
   workflow_dispatch:
     inputs:
       kver:
@@ -21,7 +19,11 @@ concurrency: ppa-upload
 jobs:
   upload:
     runs-on: ubuntu-latest
-    container: ubuntu:26.04
+    strategy:
+      fail-fast: false
+      matrix:
+        series: [resolute, stonking]   # 26.04, 26.10
+    container: ubuntu:${{ matrix.series }}
     env:
       PPA: ${{ vars.PPA_NAME }}   # owner/name
       DEBFULLNAME: ${{ vars.DEBFULLNAME }}
@@ -44,7 +46,7 @@ jobs:
           set -euo pipefail
           available=$(apt-cache showsrc linux | awk '/^Version:/ {print $2}' | sort -Vu)
           base=${INPUT:-$(tail -n1 <<< "$available")}
-          grep -qxF -- "$base" <<< "$available" || { echo "$base is not in the Ubuntu archive. Available:"; echo "$available"; exit 1; }
+          grep -qxF -- "$base" <<< "$available" || { echo "$base is not available for this release, skipping. Available:"; echo "$available"; exit 0; }
 
           rev=${base##*-}; abi=${rev%%.*}; upload=${rev#*.}
           ours=${base%-*}-$((900 + abi))+hibernate.$upload
