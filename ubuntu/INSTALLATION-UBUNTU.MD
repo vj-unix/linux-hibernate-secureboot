@@ -52,7 +52,7 @@ There are two ways to set up hibernation: using a swapfile or a swap partition.
    GRUB_CMDLINE_LINUX_DEFAULT="quiet splash resume=UUID=932eb8b5-e770-4bcd-95bd-e9088367d900 resume_offset=1675264" # Example
    ```
 
-6. Update GRUB:
+6. Update GRUB and initramfs:
 
    ```bash
    sudo update-grub
