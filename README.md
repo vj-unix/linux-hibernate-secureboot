@@ -35,7 +35,7 @@ Quick Install
 
 Tested only in a virtual machine. This kernel has **no Ubuntu ZFS or v4l2loopback modules**, so don't use it if you boot from ZFS.
 
-**Set up swap and resume first**, using the [Ubuntu guide](ubuntu/INSTALLATION-UBUNTU.MD). Then:
+**Set up swap and resume first**, using the [full Ubuntu guide](ubuntu/INSTALLATION-UBUNTU.MD). Then:
 
 ```bash
 sudo add-apt-repository ppa:vj-unix/ubuntu-hibernate-secureboot
@@ -44,6 +44,9 @@ sudo apt install linux-hibernate-secureboot
 sudo mokutil --import /root/hibernate-mok/cert.der
 sudo reboot
 ```
+On first setup, choose a one-time password when you run ```sudo mokutil --import /root/hibernate-mok/cert.der``` and enter it. At the blue MOK Manager screen after rebooting, select **Enroll MOK** and enter the password you have just created.
+
+Again, see the [full Ubuntu guide](ubuntu/INSTALLATION-UBUNTU.MD) for a more in-depth installation tutorial, and troubleshooting.
 
 ## Credits and license
 
