@@ -2,7 +2,7 @@ name: Upload kernel to PPA
 
 on:
   schedule:
-    - cron: '43 11,23 * * *'
+    - cron: '38 11,23 * * *'
   workflow_dispatch:
     inputs:
       kver:
