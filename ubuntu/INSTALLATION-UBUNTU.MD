@@ -150,6 +150,37 @@ sudo systemctl hibernate
 
 `sudo apt update && sudo apt upgrade` installs new versions of this kernel and signs them automatically. Check the output for errors before rebooting. New versions can lag behind Ubuntu's.
 
+## Add Hibernate to the power menu (optional)
+
+Ubuntu usually hides the Hibernate option. First make sure `sudo systemctl hibernate` hibernates **and resumes** correctly.
+
+1. Allow logged-in users at the computer to hibernate:
+
+   ```bash
+   sudo tee /etc/polkit-1/rules.d/10-enable-hibernate.rules > /dev/null <<'EOF'
+   polkit.addRule(function(action, subject) {
+       if ((action.id == "org.freedesktop.login1.hibernate" ||
+            action.id == "org.freedesktop.login1.hibernate-multiple-sessions") &&
+           subject.local && subject.active) {
+           return polkit.Result.YES;
+       }
+   });
+   EOF
+   sudo reboot
+   ```
+
+2. **GNOME (the default Ubuntu desktop)** also needs an extension. Install Extension Manager:
+
+   ```bash
+   sudo apt install gnome-shell-extension-manager
+   ```
+
+   Open it and search for **Hibernate Status Button**. Install it only if it's listed as compatible with your GNOME version.
+
+3. **Other desktops**, such as KDE Plasma, should show Hibernate after step 1 without an extension.
+
+To undo this, delete `/etc/polkit-1/rules.d/10-enable-hibernate.rules` and remove the extension.
+
 ## Troubleshooting
 
 - **"bad shim signature":** boot the stock kernel, run `sudo /usr/lib/linux-hibernate-secureboot/sign-kernel`, and check that you enrolled the key.
