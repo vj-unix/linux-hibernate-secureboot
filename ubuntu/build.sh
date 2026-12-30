@@ -7,7 +7,6 @@ set -euo pipefail
 
 mode=${1:-binary}
 repo=$(cd "$(dirname "$0")/.." && pwd)
-patch_file=$repo/patches/0001-lockdown-hibernate.patch
 work=${WORKDIR:-$HOME/ubuntu-kernel-build}
 
 [ ! -e "$work" ] || { echo "$work exists; remove it or set WORKDIR" >&2; exit 1; }
@@ -15,6 +14,12 @@ mkdir -p "$work" && cd "$work"
 
 apt-get source "linux${SOURCE_VERSION:+=$SOURCE_VERSION}"
 cd linux-*/
+ver=$(make -s kernelversion)
+dir=7.0-7.3
+if [ "$(printf '%s\n' 7.4 "$ver" | sort -V | head -n1)" = 7.4 ]; then
+  dir=7.4
+fi
+patch_file=$repo/patches/$dir/0001-lockdown-hibernate.patch
 
 # Code changes only: the documentation hunk does not apply to Ubuntu.
 filterdiff -p1 -i 'kernel/*' "$patch_file" | patch -p1 --fuzz=0 --no-backup-if-mismatch
