@@ -60,7 +60,7 @@ Your key stays in `/etc/hibernate-kernel`.
 
 ## How it is built
 
-A nightly GitHub Actions job (`.github/workflows/copr.yml`) runs `srpm.sh`, which patches Fedora’s kernel source package and submits it to COPR together with the metapackage in `meta/`.
+A nightly GitHub Actions job from cron-job.org runs `.github/workflows/copr.yml`, which in turn runs `srpm.sh`, which patches Fedora’s kernel source package and submits it to COPR together with the metapackage in `meta/`.
 
 ## Credits and license
 
