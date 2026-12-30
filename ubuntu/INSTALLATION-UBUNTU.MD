@@ -153,8 +153,7 @@ sudo systemctl hibernate
 ## Troubleshooting
 
 - **"bad shim signature":** boot the stock kernel, run `sudo /usr/lib/linux-hibernate-secureboot/sign-kernel`, and check that you enrolled the key.
-- **Stuck on the splash screen when resuming:** the disk passphrase prompt may be hidden. Type your passphrase and press Enter.
-- **Returns to the lock screen:** check `sudo journalctl -b -k | grep "PM:"`. "Image allocation is short" means there wasn't enough free memory.
+- **Returns to the lock screen:** check `sudo journalctl -b -k | grep "PM:"`. "Image allocation is short" means there wasn't enough free memory; expand your swapfile/swap partition using the steps at the top of this file.
 - **Freezes after resume in a VM:** Virtio graphics froze in testing, while QXL worked.
 - **Can't boot because of a broken hibernation image:** add `noresume` to the kernel line in GRUB for one boot. Unsaved work is lost.
 
