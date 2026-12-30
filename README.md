@@ -29,6 +29,21 @@ On first setup, choose a one-time password when asked, and enter it. At the blue
 
 See [Fedora installation instructions](fedora/INSTALLATION-FEDORA.md) for more in-depth instructions and uninstallation guide.
 
+### Ubuntu Linux (experimental)
+
+Quick Install
+
+Tested only in a virtual machine. This kernel has **no Ubuntu ZFS or v4l2loopback modules**, so don't use it if you boot from ZFS.
+
+**Set up swap and resume first**, using the [Ubuntu guide](ubuntu/INSTALLATION-UBUNTU.md). Then:
+
+```bash
+sudo add-apt-repository ppa:vj-unix/ubuntu-hibernate-secureboot
+sudo apt update
+sudo apt install linux-hibernate-secureboot
+sudo mokutil --import /root/hibernate-mok/cert.der
+sudo reboot
+```
 
 ## Credits and license
 
