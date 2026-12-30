@@ -110,5 +110,12 @@ jobs:
           cd "$RUNNER_TEMP/ppa"
           for f in *_source.changes; do debsign -p"$GNUPGHOME/sign" -k"$key" "$f"; done
           if [ "${{ inputs.dry_run }}" != true ]; then
-            for f in *_source.changes; do dput "ppa:$PPA" "$f"; done
+            # Kernel first, so a failed upload never leaves a metapackage without one.
+            for f in linux_*_source.changes linux-hibernate-secureboot_*_source.changes; do
+              for try in 1 2 3; do
+                dput -f "ppa:$PPA" "$f" && break
+                [ "$try" -lt 3 ] || exit 1
+                sleep 120
+              done
+            done
           fi
