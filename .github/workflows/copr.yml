@@ -1,9 +1,6 @@
 name: Submit kernel to COPR
 
 on:
-  schedule:
-    - cron: '43 9 * * *'
-    - cron: '26 15 * * *'
   workflow_dispatch:
     inputs:
       kver:
