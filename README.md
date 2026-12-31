@@ -33,11 +33,11 @@ On first setup, choose a one-time password when asked, and enter it. At the blue
 
 See [Fedora installation instructions](fedora/INSTALLATION-FEDORA.md) for more in-depth instructions and uninstallation guide.
 
-### Ubuntu Linux (experimental)
+### Ubuntu Linux
 
 Quick Install
 
-Tested only in a virtual machine. This kernel has **no Ubuntu ZFS or v4l2loopback modules**, so don't use it if you boot from ZFS.
+Tested on real hardware. This kernel has **no Ubuntu ZFS or v4l2loopback modules**, so don't use it if you boot from ZFS.
 
 **Set up swap and resume first**, using the [full Ubuntu guide](ubuntu/INSTALLATION-UBUNTU.MD). Then:
 
