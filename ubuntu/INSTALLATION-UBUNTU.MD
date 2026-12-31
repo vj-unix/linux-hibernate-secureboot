@@ -1,6 +1,6 @@
 # Hibernation with Secure Boot on Ubuntu
 
-The PPA is built for **Ubuntu 26.04 (resolute)** on amd64, and has been tested in a virtual machine. Derivatives such as Linux Mint and Zorin OS are untested, and releases based on an older Ubuntu version can't use these packages.
+The PPA is built for **Ubuntu 26.04 (resolute) and 26.10 (stonking)** on amd64, and has been tested in a virtual machine and on real hardware. Derivatives such as Linux Mint and Zorin OS are untested, and releases based on an older Ubuntu version can't use these packages.
 
 > [!IMPORTANT]
 > Your swap must be encrypted. A swap file inside a LUKS-encrypted root meets this. A swap partition needs its own persistent LUKS encryption, unlocked at boot (random-key encrypted swap can't resume).
