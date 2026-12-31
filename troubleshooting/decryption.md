@@ -21,3 +21,16 @@ sudo clevis luks regen -d /dev/YOUR_PARTITION -s SLOT
 
 If your setup binds to values that change with the kernel or initramfs (such as PCR 4 or 9), you may have to repeat this after updates.
 Network-based Clevis unlock using only Tang generally isn't affected by these measurements, but I don't have another computer to test it.
+
+On openSUSE Tumbleweed, you can reenroll it by running:
+
+```bash
+sudo sdbootutil unenroll --method=tpm2
+```
+then
+```bash
+sudo PIN=<your-recovery-PIN> sdbootutil enroll --method=tpm2
+```
+**Supply your recovery PIN if you have it**, if not, then remove it from the command
+
+If you still have your recovery PIN and only need predictions refreshed, ```sudo sdbootutil --ask-pin update-predictions``` can be used instead.
