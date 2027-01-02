@@ -12,6 +12,7 @@ Patched GNU/Linux kernels that support secure boot, along with hibernation suppo
 > - **Boot or data loss** - A kernel may fail to boot or resume. Back up first and keep your distribution's stock kernel installed.
 > - **Delayed updates** - Builds can lag behind a distribution's security updates, or stop if the patch no longer applies.
 > - **Memory on disk** - The hibernation image contains passwords and keys. Use full disk encryption, including your swapfile/partition. Without this, there is no point because an attacker could change your hibernate image while the computer is offline.
+> - **NVIDIA support** - Just like normal hibernation, NVIDIA hibernation and resume may not work as expected, depending on your GPU.
 
 I'm not saying that these issues will arise to you, but I need to make the risks involved clear.
 
