@@ -3,7 +3,7 @@
 Install a kernel that can hibernate while Secure Boot lockdown is active.
 
 > [!WARNING]
-> **Experimental and unofficial.** Keep the stock kernel installed and back up first.
+> **Experimental and unofficial.** Keep the stock kernel installed and back up first. I encountered some problems when testing on real hardware.
 
 > [!CAUTION]
 > This weakens kernel lockdown. Encryption protects the hibernation image while the computer is off, but root on the running system can still modify it before resume. Enrolling the key below also means your computer trusts **anything signed by the `home:VJUnix` OBS project**.
