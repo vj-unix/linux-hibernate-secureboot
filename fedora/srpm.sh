@@ -29,15 +29,21 @@ grep -q '^%define buildid .hibernate' kernel.spec
 
 rpmbuild -bs --define "_topdir $TOP" kernel.spec
 
+sed "s/@KVER@/$KVER/" /work/fedora/meta/fedora-kernel-hibernate-sb.spec > $TOP/SPECS/meta.spec
+cp /work/fedora/meta/95-hibernate-sign.install /work/fedora/meta/hibernate-kernel-setup $TOP/SOURCES/
+rpmbuild -bs --define "_topdir $TOP" --define "_srcrpmdir /build/meta" $TOP/SPECS/meta.spec
+
+if [ "${DRY_RUN:-false}" = true ]; then
+    echo "Dry run: source packages built, nothing submitted"
+    exit 0
+fi
+
 mkdir -p ~/.config
 (umask 077; printf '%s\n' "$COPR_CONFIG" > ~/.config/copr)
 OUT=$(copr-cli build --nowait --timeout 36000 --chroot "fedora-${KVER##*.fc}-x86_64" "$COPR_PROJECT" $TOP/SRPMS/*.src.rpm)
 echo "$OUT"
 ID=$(echo "$OUT" | awk '/^Created builds:/ {print $3}')
 
-sed "s/@KVER@/$KVER/" /work/fedora/meta/fedora-kernel-hibernate-sb.spec > $TOP/SPECS/meta.spec
-cp /work/fedora/meta/95-hibernate-sign.install /work/fedora/meta/hibernate-kernel-setup $TOP/SOURCES/
-rpmbuild -bs --define "_topdir $TOP" --define "_srcrpmdir /build/meta" $TOP/SPECS/meta.spec
 OUT=$(copr-cli build --nowait --after-build-id "$ID" --chroot "fedora-${KVER##*.fc}-x86_64" "$COPR_PROJECT" /build/meta/*.src.rpm)
 echo "$OUT"
 META_ID=$(echo "$OUT" | awk '/^Created builds:/ {print $3}')
