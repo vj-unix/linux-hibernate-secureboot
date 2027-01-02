@@ -1,128 +1,49 @@
 # Installation: openSUSE Tumbleweed (experimental)
 
-Build and install a kernel that can hibernate while Secure Boot lockdown is active.
+Install a kernel that can hibernate while Secure Boot lockdown is active.
 
 > [!WARNING]
-> **Experimental.** Keep the stock kernel installed and back up your data first.
+> **Experimental and unofficial.** Keep the stock kernel installed and back up first.
 
 > [!CAUTION]
-> This weakens kernel lockdown. Encryption protects the hibernation image from **offline** tampering, but root on the running system can still modify it before resume.
+> This weakens kernel lockdown. Encryption protects the hibernation image while the computer is off, but root on the running system can still modify it before resume. Enrolling the key below also means your computer trusts **anything signed by the `home:VJUnix` OBS project**.
 
-**Tested:** kernel 7.4.0, x86_64, Secure Boot, LUKS2 + Btrfs, `sdbootutil` boot entries, in a QEMU/KVM VM (QXL video) and on one laptop. Classic GRUB is untested.
+**Tested:** kernel 7.4.0, x86_64, Secure Boot, SELinux enforcing, LUKS2 + Btrfs, `sdbootutil` boot entries, on one laptop and a QEMU/KVM VM. Classic GRUB is untested.
 
-## Requirements
+## 1. Before you start
 
-- Encrypted swap at least as large as your RAM (a swap file on an encrypted root counts)
-- About 60 GB free for the build, and several hours
-- An [openSUSE Build Service](https://build.opensuse.org) account
-- Distrobox with Podman or Docker
-- On the target: your LUKS passphrase, and a BitLocker recovery key if you dual-boot Windows
+- Secure Boot on: `mokutil --sb-state`
+- Encrypted root and swap: `lsblk -f`
+- At least 300 MB free on the EFI partition: `df -h /boot/efi`
+- Your LUKS passphrase, and your BitLocker recovery key if you dual-boot Windows
 
-## 1. Create the build box (host)
-
-```bash
-distrobox create --name kbuild \
-  --image registry.opensuse.org/opensuse/tumbleweed:latest \
-  --home ~/distrobox/kbuild
-distrobox enter kbuild
-cd ~
-```
-
-## 2. Get the source (in the box)
+## 2. Install
 
 ```bash
-sudo zypper ref
-sudo zypper install osc rpm-build quilt tar bzip2 curl
-osc co openSUSE:Factory/kernel-source
-cd openSUSE:Factory/kernel-source
+sudo zypper ar -f https://download.opensuse.org/repositories/home:/VJUnix/openSUSE_Tumbleweed/ hibernate
+sudo zypper ref          # check the key belongs to home:VJUnix
+sudo zypper in opensuse-kernel-hibernate-sb
 ```
 
-For a `busybox-which` conflict, choose the option that removes the busybox package.
+This installs `kernel-hibernate` (already signed, no manual signing needed), adds `lockdown_hibernate` to the kernel command line and queues the certificate for enrollment.
 
-## 3. Add the patch (kernel 7.4 and later)
+Check the certificate before you accept it:
 
 ```bash
-A=$(mktemp -d)
-mkdir -p $A/patches.addon
-tar -xjf patches.addon.tar.bz2 -C $A
-curl -fL -o $A/patches.addon/0001-lockdown-hibernate.patch \
-  https://raw.githubusercontent.com/vj-unix/linux-hibernate-secureboot/HEAD/patches/7.4/0001-lockdown-hibernate.patch
-tar -cjf patches.addon.tar.bz2 -C $A patches.addon
-printf '\tpatches.addon/0001-lockdown-hibernate.patch\n' >> series.conf
-sed -i 's/^Release:.*/Release: 0.hibernate/' kernel-default.spec
-sed -i 's/^%define generate_compile_commands .*/%define generate_compile_commands 0/' kernel-default.spec
+sudo mokutil --list-new | grep -A1 -E 'SHA1|VJUnix'
 ```
 
-## 4. Build
+Expected SHA1 fingerprint: `f2:37:75:4d:01:65:b3:7b:05:a3:16:7b:10:07:55:20:48:b3:54:b0`
 
-```bash
-mkdir -p ~/rpmbuild/SOURCES && cp -r * ~/rpmbuild/SOURCES/
-cd ~/rpmbuild/SOURCES
-sudo zypper install $(rpmspec -q --buildrequires kernel-default.spec | sed 's/ //g')
-rpmbuild -bp kernel-default.spec
-grep -r lockdown_hibernate ~/rpmbuild/BUILD --include=hibernate.c   # must print matches
-rpmbuild -bb kernel-default.spec 2>&1 | tee ~/build.log
-ls ~/rpmbuild/RPMS/x86_64/kernel-default-[0-9]*.rpm
-```
+If nothing is queued and the key is not enrolled, run `sudo hibernate-kernel-setup`.
 
-## 5. Install (target system)
+## 3. Set up swap
 
-Copy `kernel-default-<version>-0.hibernate.x86_64.rpm` to the target. Only this package is needed. Check the EFI partition has well over 100 MB free (`df -h /boot/efi`).
+Disk-backed swap is required (zram does not count), ideally at least the size of your RAM. Run as root (`sudo -i`).
 
-Run steps 5 to 8 in one root shell.
+**Encrypted swap partition:** add `resume=UUID=<swap UUID>` to `/etc/kernel/cmdline`, then go to step 4.
 
-```bash
-sudo -i
-cd /home/YOUR_USER
-zypper in sbsigntools mokutil openssl zstd kernel-default-devel
-zypper in --oldpackage --allow-unsigned-rpm ./kernel-default-[0-9]*0.hibernate*.rpm
-ls /usr/lib/modules
-V=7.4.0-0.hibernate-default      # use the name shown above
-```
-
-The summary must not remove the stock kernel. The new kernel lives in `/usr/lib/modules/$V/`, not necessarily `/boot`.
-
-To protect it from automatic cleanup, set this in `/etc/zypp/zypp.conf`:
-
-```
-multiversion.kernels = latest,latest-1,running,7.4.0-0.hibernate
-```
-
-## 6. Sign the kernel and modules
-
-Create a key once per machine. Keep `key.pem` private.
-
-```bash
-mkdir -m 700 -p /root/mok && cd /root/mok
-openssl req -new -x509 -newkey rsa:2048 -nodes -days 3650 -subj "/CN=hibernate-mok/" \
-  -addext "extendedKeyUsage=codeSigning" -keyout key.pem -out cert.pem
-openssl x509 -in cert.pem -outform DER -out cert.der
-
-K=/usr/lib/modules/$V/vmlinuz
-sbsign --key key.pem --cert cert.pem --output $K $K
-sbverify --cert cert.pem $K
-```
-
-Sign the modules (takes a few minutes):
-
-```bash
-S=/usr/src/linux-obj/x86_64/default/scripts/sign-file
-find /usr/lib/modules/$V -name '*.ko' | while read -r f; do "$S" sha256 key.pem cert.pem "$f"; done
-find /usr/lib/modules/$V -name '*.ko.zst' | while read -r f; do
-  zstd -dq --rm "$f" && "$S" sha256 key.pem cert.pem "${f%.zst}" && zstd -q --rm "${f%.zst}"
-done
-depmod $V
-modinfo -k $V -F signer dm_crypt     # MUST print hibernate-mok before you continue
-mokutil --import cert.der            # choose a temporary password
-```
-
-## 7. Set up swap and SELinux
-
-Check `swapon --show` and `free -h`. zram cannot be used.
-
-**Encrypted swap partition:** add `resume=UUID=<swap UUID>` to `/etc/kernel/cmdline` and skip to step 8.
-
-**Btrfs swap file** (change `12g` to suit your RAM; `swapoff` and remove any old swap file from `/etc/fstab`):
+**Btrfs swap file** (change `12g`; first `swapoff` and remove any old swap file from `/etc/fstab`):
 
 ```bash
 DEV=$(findmnt -no SOURCE / | sed 's/\[.*//')
@@ -133,136 +54,110 @@ mkdir /swap
 mount -o subvol=@/swap $DEV /swap
 btrfs filesystem mkswapfile --size 12g /swap/swapfile
 cp /etc/fstab /etc/fstab.bak
-cat >> /etc/fstab <<EOF
+cat >> /etc/fstab <<EOT
 $DEV /swap btrfs subvol=@/swap 0 0
 /swap/swapfile none swap defaults 0 0
-EOF
+EOT
 systemctl daemon-reload
 swapon /swap/swapfile
 ```
 
-Fix SELinux. Label **both** the directory and the file, or hibernate fails with "Access denied":
+Label both the directory and the file for SELinux:
 
 ```bash
 zypper in policycoreutils-python-utils
 semanage fcontext -a -t root_t '/swap'              # use -m if the rule exists
 semanage fcontext -a -t swapfile_t '/swap/swapfile'
 restorecon -v /swap /swap/swapfile
-ls -Zd /swap /swap/swapfile                         # root_t and swapfile_t
 ```
 
 Add resume support:
 
 ```bash
-btrfs inspect-internal map-swapfile -r /swap/swapfile    # prints the offset
 echo 'add_dracutmodules+=" resume "' > /etc/dracut.conf.d/resume.conf
+findmnt -no UUID -T /swap/swapfile
+btrfs inspect-internal map-swapfile -r /swap/swapfile
 ```
 
-Add to the line in `/etc/kernel/cmdline`: `resume=UUID=<filesystem UUID> resume_offset=<offset>`
+Add to the single line in `/etc/kernel/cmdline`, using the two values above:
 
-## 8. Create the boot entry
-
-`/etc/kernel/cmdline` must be one line containing:
-
-- `root=` matching `cat /proc/cmdline` (e.g. `/dev/mapper/cr_root`, **not** the LUKS partition)
-- `resume=` (plus `resume_offset=` for a swap file)
-- `lockdown_hibernate`
-
-Regenerate the entry **after** signing, so the initrd gets signed modules:
-
-```bash
-sdbootutil remove-kernel $V
-sdbootutil add-kernel $V
-sdbootutil update-all-entries
-find /boot/efi -type f -size 0 -ls                          # no kernel or initrd listed
-sbverify --cert /root/mok/cert.pem /boot/efi/opensuse-tumbleweed/$V/linux-*
-btrfs subvolume get-default /                               # your snapshot number N
-sdbootutil set-default opensuse-tumbleweed-$V-N.conf        # replace N
+```
+resume=UUID=<UUID> resume_offset=<offset>
 ```
 
-**Classic GRUB (untested):** put the options in `/etc/default/grub`, then run `dracut -f --kver $V` and `grub2-mkconfig -o /boot/grub2/grub.cfg`.
+## 4. Update the boot entries
 
-## 9. Reboot and verify
-
-Reboot, choose **Enroll MOK → Continue → Yes**, and boot the `0.hibernate` entry.
+`/etc/kernel/cmdline` must have `root=` matching `cat /proc/cmdline` (on encrypted installs a `/dev/mapper/...` device), `resume=`, and `lockdown_hibernate`.
 
 ```bash
-uname -r                               # ...0.hibernate-default
-mokutil --sb-state                     # SecureBoot enabled
+sudo sdbootutil update-all-entries
+sudo sdbootutil list-entries
+sudo btrfs subvolume get-default /        # .../.snapshots/N/snapshot
+sudo sdbootutil set-default ENTRY.conf    # the -hibernate entry ending in -N
+```
+
+If there is no `-hibernate` entry, run `ls /usr/lib/modules`, then `sudo sdbootutil add-kernel <the -hibernate name>`.
+
+## 5. Reboot and test
+
+At the blue screen choose **Enroll MOK → Continue → Yes**. The password is the one you set, otherwise usually your root password (the screen may use a US layout).
+
+```bash
+uname -r                               # ends in -hibernate
 cat /sys/kernel/security/lockdown      # not [none]
 cat /sys/power/state                   # includes disk
-sudo getenforce                        # Enforcing
 sudo systemctl hibernate
 ```
 
-Power on, boot the same entry, and check your apps are still open. Repeat several times.
+Power on, boot the same entry, and check your apps are still open. Repeat a few times.
 
-## 10. Re-enroll TPM2 auto-unlock (optional, systemd-boot)
+## 6. TPM auto-unlock (if you use it)
 
-Enrolling a MOK or changing boot files can make the TPM stop unlocking the disk. Type your passphrase, boot the hibernate kernel, then first try:
+If you are asked for your passphrase, unlock, boot the hibernate kernel and run:
 
 ```bash
 sudo sdbootutil update-predictions
 ```
 
-Reboot. If you are still asked for the passphrase, re-enroll:
+If it still asks after a reboot, re-enroll. Keep your passphrase and any recovery PIN.
 
 ```bash
 sudo sdbootutil unenroll --method=tpm2
-sudo sdbootutil enroll --method=tpm2+pin     # or --method=tpm2 for no boot PIN
+sudo sdbootutil enroll --method=tpm2+pin     # or tpm2 for no boot PIN
 ```
-
-- Save the **recovery PIN/key** it prints, somewhere off this machine.
-- Keep your LUKS passphrase. Do not remove it.
-- `tpm2+pin` is safer on a laptop: `tpm2` alone unlocks the disk for whoever powers it on.
-- If it reports a missing TPM or unsupported pcrlock, stay with the passphrase.
-
-Reboot, then test hibernate and resume again.
-
-## Errors encountered
-
-| Error | Cause and fix |
-|---|---|
-| `busybox-which` conflicts with `which` | Remove the busybox package in the box. |
-| `1 out of 4 hunks FAILED` | Old patch on kernel 7.4. Use `patches/7.4/`. |
-| `File not found: compile_commands.json` | Set `generate_compile_commands 0` (step 3). |
-| `File listed twice`, `absolute symlink` | Warnings; ignore. |
-| `Signature verification failed [6-File is unsigned]` | Expected for a local RPM. Use `--allow-unsigned-rpm`. |
-| `has lower version than the installed one` | Add `--oldpackage`. |
-| `scp: No route to host` | Start `sshd` and run `firewall-cmd --add-service=ssh`. |
-| Kernel not in `/boot` | Normal. Check `/usr/lib/modules` and `sdbootutil list-entries`. |
-| `Security Policy Violation` at boot | Kernel copy unsigned, stale, or key not enrolled. Redo steps 6 and 8. |
-| `Failed to open /root/mok/cert.der` | Not root, or no key on this machine. |
-| `find: missing argument to -exec` | Line broken on pasting. Use the loop in step 6. |
-| `Key was rejected by service`, waiting for `cr_root` | Unsigned modules in the initrd. Boot stock, redo steps 6 and 8. |
-| Empty output from `modinfo -F signer` | Modules unsigned (ours were `.ko`, not `.ko.zst`). Redo step 6. |
-| `Failed to hash PE binary: Bad message` | 0-byte kernel on the EFI partition. Re-add the entry, then `sdbootutil update-predictions`. |
-| `root=/dev/vda2` in cmdline | Use the `/dev/mapper/...` device. |
-| `Sleep verb 'hibernate' is not configured...` | Stock kernel booted. |
-| `Call to Hibernate failed: Access denied` | SELinux: `/swap` unlabeled (step 7). Check `ausearch -m AVC,USER_AVC -ts recent`. |
-| `S4 not allowed when VIRGL is enabled` | VM: turn off 3D acceleration. |
-| VM returns to boot menu on resume | VM: use QXL, not Virtio. |
-
-## Known issues (VM only)
-
-With QXL and KDE Plasma on Wayland, clicks may stop registering after resume, and ending the session may freeze (`kwin_wayland` graphics buffer errors).
 
 ## Updating
 
-New stock kernels do not include the patch. Rebuild and repeat steps 2 to 9, reusing your key. Resume with the same kernel you hibernated from, and do not boot another OS in between.
+`sudo zypper dup` installs new `kernel-hibernate` builds when the repository has them. They can lag behind Tumbleweed. After updating, check `uname -r`, as the default boot entry may not be the newest hibernate kernel. Do not resume with a different kernel, or boot another OS while hibernated.
+
+## Troubleshooting
+
+| Problem | Cause and fix |
+|---|---|
+| `Security Policy Violation` | Key not enrolled. Boot stock, run `hibernate-kernel-setup`. |
+| `Sleep verb 'hibernate' is not configured` | Stock kernel booted, or no usable swap. |
+| `Access denied` on hibernate | Check `sudo ausearch -m AVC,USER_AVC -ts recent`; label the swap directory and file. |
+| No free space on `/boot/efi` | Remove old kernels with `zypper rm`, never the one running or your only stock kernel. |
+| `Failed to hash PE binary` | Look for a 0-byte kernel on the EFI partition, then `sdbootutil remove-kernel` and `add-kernel` for that version. |
+| Waiting for `cr_root`, `Key was rejected` | Boot stock. Check `modinfo -k <version> -F signer dm_crypt`. |
+| VM: `S4 not allowed when VIRGL is enabled` | Disable 3D acceleration. |
+| VM: resume returns to boot menu | Use QXL video. |
+
+In a VM with QXL and KDE Wayland, clicks may stop working after resume.
 
 ## Uninstall
 
-Boot the stock kernel, then:
+Boot the stock kernel first.
 
 ```bash
-sudo -i
-V=7.4.0-0.hibernate-default
-sdbootutil list-entries                  # find the stock entry
-sdbootutil set-default STOCK_ENTRY.conf
-sdbootutil remove-kernel $V
-zypper rm kernel-default-7.4.0-0.hibernate     # confirm only this version is removed
-mokutil --delete /root/mok/cert.der      # reboot and confirm
+sudo mokutil --delete /etc/uefi/certs/F237754D.crt   # before removing the packages
+sudo sdbootutil list-entries
+sudo sdbootutil set-default STOCK_ENTRY.conf
+sudo zypper rm opensuse-kernel-hibernate-sb kernel-hibernate   # stock kernel-default must stay
+sudo zypper rr hibernate
+sudo reboot                                          # confirm the key removal
 ```
 
-Remove `lockdown_hibernate` from `/etc/kernel/cmdline` and the extra version from `/etc/zypp/zypp.conf`, then run `sdbootutil update-all-entries`.
+## How it is built
+
+A GitHub Actions job (`.github/workflows/obs.yml`) runs `opensuse/sync-obs.sh`, which copies `openSUSE:Factory/kernel-source`, adds the patch from `patches/`, builds it as the `hibernate` flavor and commits it to OBS. To build your own, fork the repository and set `OBS_PROJECT` to your project; your certificate and fingerprint will differ.
