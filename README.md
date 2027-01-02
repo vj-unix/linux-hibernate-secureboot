@@ -57,4 +57,4 @@ Again, see the [full Ubuntu guide](ubuntu/INSTALLATION-UBUNTU.MD) for a more in-
 
 ## Credits and license
 
-The patch comes from [this gist](https://gist.github.com/kelvie/917d456cb572325aae8e3bd94a9c1350) by kelvie, using VinVel’s 7.1.13 update. This repository is licensed under the GNU General Public License v2.0.
+The patch comes from [this gist](https://gist.github.com/kelvie/917d456cb572325aae8e3bd94a9c1350) by kelvie, using VinVel’s 7.1.13 update, along with my own update for 7.4+ kernels. This repository is licensed only under the GNU General Public License v2.0.
