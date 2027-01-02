@@ -10,6 +10,10 @@ on:
         description: "Prepare and sign, but don't upload"
         type: boolean
         default: false
+      force:
+        description: "Upload a new rebuild even if this version is already in the PPA"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -19,6 +23,7 @@ concurrency: ppa-upload
 jobs:
   upload:
     runs-on: ubuntu-latest
+    timeout-minutes: 360
     strategy:
       fail-fast: false
       matrix:
@@ -63,7 +68,7 @@ jobs:
 
           rebuild=
           if in_ppa "$ours"; then
-            if [ -z "$INPUT" ] && [ "${{ inputs.dry_run }}" != true ]; then
+            if [ -z "$INPUT" ] && [ "${{ inputs.dry_run }}" != true ] && [ "${{ inputs.force }}" != true ]; then
               echo "$base already submitted"; exit 0
             fi
             # Asked for by hand: use the next free rebuild number.
@@ -75,6 +80,7 @@ jobs:
             echo "needed=true"
             echo "base=$base"
             echo "rebuild=$rebuild"
+            echo "version=$ours${rebuild:+.$rebuild}"
           } >> "$GITHUB_OUTPUT"
 
       - name: Install build tools
@@ -119,3 +125,9 @@ jobs:
               done
             done
           fi
+
+      - name: Wait for the Launchpad build
+        if: steps.check.outputs.needed == 'true' && !inputs.dry_run
+        env:
+          VERSION: ${{ steps.check.outputs.version }}
+        run: bash ubuntu/wait-lp.sh "$VERSION"
