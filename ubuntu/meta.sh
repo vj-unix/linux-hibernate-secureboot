@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Create the linux-hibernate-secureboot metapackage source.
-# Usage: ubuntu/meta.sh KERNEL_VERSION [OUTDIR]     e.g. 7.0.0-956+hibernate.56
+# Usage: ubuntu/meta.sh KERNEL_VERSION [OUTDIR]
 set -euo pipefail
 
 kver=${1:?usage: meta.sh KERNEL_VERSION [OUTDIR]}
