@@ -38,11 +38,10 @@ export DEBEMAIL=${DEBEMAIL:-builder@localhost}
 dch -c "$DEBIAN/changelog" -v "$version" -D "$series" --force-distribution \
     "Add lockdown hibernate support"
 
-# PKG_ABI is compiled into C code, so it must stay numeric (956, not 956+hibernate).
 sed -i 's/-DPKG_ABI=$(abinum)/-DPKG_ABI=$(firstword $(subst +, ,$(abinum)))/' debian/rules.d/0-common-vars.mk
 grep -q 'DPKG_ABI=$(firstword' debian/rules.d/0-common-vars.mk
 
-# Don't depend on Ubuntu's ZFS/v4l2loopback packages, which don't exist for this ABI.
+# Don't depend on Ubuntu's ZFS/v4l2loopback packages, which don't exist for this ABI. Noted in the md file
 sed -i 's/^do_linux_main_modules_depends ?= true/do_linux_main_modules_depends ?= false/' \
     debian/rules.d/0-common-vars.mk
 grep -q '^do_linux_main_modules_depends ?= false' debian/rules.d/0-common-vars.mk
