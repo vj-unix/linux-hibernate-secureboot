@@ -10,7 +10,7 @@ Patched GNU/Linux kernels that support secure boot, along with hibernation suppo
 > - **Trust** - As this is a modified kernel, it runs with full control of your machine.  Review the [patch](patches/) and build scripts, or fork and build your own.
 > - **Signing key (Fedora and Ubuntu)** - Your key is stored without a passphrase so new kernels can be signed automatically. Anyone with root can use it.
 > - **Signing key (openSUSE)** - Kernels are signed by the `home:VJUnix` OBS project. Enrolling its certificate means your computer trusts anything that project signs.
-- **Boot or data loss** - A kernel may fail to boot or resume. Back up first and keep your distribution's stock kernel installed.
+> - **Boot or data loss** - A kernel may fail to boot or resume. Back up first and keep your distribution's stock kernel installed.
 > - **Delayed updates** - Builds can lag behind a distribution's security updates, or stop if the patch no longer applies.
 > - **Memory on disk** - The hibernation image contains passwords and keys. Use full disk encryption, including your swapfile/partition. Without this, there is no point because an attacker could change your hibernate image while the computer is offline.
 > - **NVIDIA support** - Just like normal hibernation, NVIDIA hibernation and resume may not work as expected, depending on your GPU.
