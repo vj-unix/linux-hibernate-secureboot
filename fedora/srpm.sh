@@ -14,7 +14,8 @@ dir=7.0-7.3
 if [ "$(printf '%s\n' 7.4 "$ver" | sort -V | head -n1)" = 7.4 ]; then
   dir=7.4
 fi
-cp /work/patches/$dir/0001-lockdown-hibernate.patch $TOP/SOURCES/cd $TOP/SPECS
+cp /work/patches/$dir/0001-lockdown-hibernate.patch $TOP/SOURCES/
+cd $TOP/SPECS
 sed -i '/^Patch999999/i Patch2: 0001-lockdown-hibernate.patch' kernel.spec
 sed -i '/^ApplyOptionalPatch linux-kernel-test.patch/i ApplyOptionalPatch 0001-lockdown-hibernate.patch' kernel.spec
 sed -i 's/^# define buildid .local/%define buildid .hibernate/' kernel.spec
@@ -37,4 +38,9 @@ ID=$(echo "$OUT" | awk '/^Created builds:/ {print $3}')
 sed "s/@KVER@/$KVER/" /work/fedora/meta/fedora-kernel-hibernate-sb.spec > $TOP/SPECS/meta.spec
 cp /work/fedora/meta/95-hibernate-sign.install /work/fedora/meta/hibernate-kernel-setup $TOP/SOURCES/
 rpmbuild -bs --define "_topdir $TOP" --define "_srcrpmdir /build/meta" $TOP/SPECS/meta.spec
-copr-cli build --nowait --after-build-id "$ID" --chroot "fedora-${KVER##*.fc}-x86_64" "$COPR_PROJECT" /build/meta/*.src.rpm
+OUT=$(copr-cli build --nowait --after-build-id "$ID" --chroot "fedora-${KVER##*.fc}-x86_64" "$COPR_PROJECT" /build/meta/*.src.rpm)
+echo "$OUT"
+META_ID=$(echo "$OUT" | awk '/^Created builds:/ {print $3}')
+
+# Exits non-zero if either build fails.
+copr-cli watch-build "$ID" "$META_ID"
