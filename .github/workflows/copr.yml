@@ -6,6 +6,14 @@ on:
       kver:
         description: Kernel version (leave empty for the latest)
         required: false
+      dry_run:
+        description: Build the source packages but do not submit
+        type: boolean
+        default: false
+      force:
+        description: Submit even if this version was already submitted
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -41,6 +49,8 @@ jobs:
       - name: Check and submit
         env:
           INPUT: ${{ inputs.kver }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          FORCE: ${{ inputs.force }}
           REL: ${{ matrix.release }}
           COPR_CONFIG: ${{ secrets.COPR_CONFIG }}
           COPR_PROJECT: ${{ vars.COPR_PROJECT }}
@@ -57,7 +67,7 @@ jobs:
                   | select((.source_package.version // "") | startswith($v))
                   | select(.chroots | index($c))
                   | select(.state != "failed" and .state != "canceled")] | length')
-            if [ "$FOUND" -gt 0 ]; then echo "$KVER already submitted"; exit 0; fi
+            if [ "$FOUND" -gt 0 ] && [ "$FORCE" != true ] && [ "$DRY_RUN" != true ]; then echo "$KVER already submitted"; exit 0; fi
           fi
           export KVER
-          docker run --rm -e KVER -e COPR_CONFIG -e COPR_PROJECT -v "$PWD:/work" fedora:$REL bash /work/fedora/srpm.sh
+          docker run --rm -e KVER -e DRY_RUN -e COPR_CONFIG -e COPR_PROJECT -v "$PWD:/work" fedora:$REL bash /work/fedora/srpm.sh
