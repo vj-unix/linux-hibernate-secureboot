@@ -13,6 +13,8 @@ Patched GNU/Linux kernels that support secure boot, along with hibernation suppo
 > - **Delayed updates** - Builds can lag behind a distribution's security updates, or stop if the patch no longer applies.
 > - **Memory on disk** - The hibernation image contains passwords and keys. Use full disk encryption, including your swapfile/partition. Without this, there is no point because an attacker could change your hibernate image while the computer is offline.
 
+I'm not saying that these issues will arise to you, but I need to make the risks involved clear.
+
 > [!WARNING]
 > **TPM-based automatic disk unlock may stop working.** If you use `systemd-cryptenroll` or Clevis with a TPM, changing the kernel (such as switching to this custom one), boot options, initramfs or Secure Boot keys can make it ask for your passphrase. **Make sure you have your LUKS passphrase or recovery key before installing.**
 > See [Restoring TPM automatic unlock](troubleshooting/decryption.md) for more in-depth instructions on how to fix this.
