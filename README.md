@@ -2,14 +2,15 @@
 Patched GNU/Linux kernels that support secure boot, along with hibernation support for various Linux distributions.
 
 > [!IMPORTANT]
-> Your swapfile/partition must be encrypted. Without the swap being encrypted, an attacker may be able to modify the hibernation image while your computer is offline. Zram does not count; the swap must be on an actual storage device
+> Your swapfile/partition must be encrypted. Without the swap being encrypted, an attacker may be able to modify the hibernation image while your computer is offline. Encryption only protects against offline changes: root on the running system can still alter the image. Zram does not count; the swap must be on an actual storage device
 
 > [!CAUTION]
 > There are some risks involved from using this custom kernel, so please **use at your own risk**! Risks may include:
 > - **Weaker security** - The patch relaxes kernel lockdown. Someone with root on the running system could tamper with the hibernation image and run code inside the kernel on resume. Disk encryption protects the image while the machine is off, but not while the kernel is running.
-> - **Trust** - As this is a modified kernel, it runs with full control of your machine.  Review the [patches](patches/) and build scripts, or fork and build your own.
-> - **Signing key** - Your key is stored without a passphrase so new kernels can be signed automatically. Anyone with root can use it.
-> - **Boot or data loss** - A kernel may fail to boot or resume. Back up first and keep your distribution's stock kernel installed.
+> - **Trust** - As this is a modified kernel, it runs with full control of your machine.  Review the [patch](patches/) and build scripts, or fork and build your own.
+> - **Signing key (Fedora and Ubuntu)** - Your key is stored without a passphrase so new kernels can be signed automatically. Anyone with root can use it.
+> - **Signing key (openSUSE)** - Kernels are signed by the `home:VJUnix` OBS project. Enrolling its certificate means your computer trusts anything that project signs.
+- **Boot or data loss** - A kernel may fail to boot or resume. Back up first and keep your distribution's stock kernel installed.
 > - **Delayed updates** - Builds can lag behind a distribution's security updates, or stop if the patch no longer applies.
 > - **Memory on disk** - The hibernation image contains passwords and keys. Use full disk encryption, including your swapfile/partition. Without this, there is no point because an attacker could change your hibernate image while the computer is offline.
 > - **NVIDIA support** - Just like normal hibernation, NVIDIA hibernation and resume may not work as expected, depending on your GPU.
@@ -54,6 +55,21 @@ sudo reboot
 On first setup, choose a one-time password when you run ```sudo mokutil --import /root/hibernate-mok/cert.der``` and enter it. At the blue MOK Manager screen after rebooting, select **Enroll MOK** and enter the password you have just created.
 
 Again, see the [full Ubuntu guide](ubuntu/INSTALLATION-UBUNTU.MD) for a more in-depth installation tutorial, and troubleshooting.
+
+### openSUSE Tumbleweed (experimental)
+
+**Set up swap and resume** by following the [full openSUSE guide](opensuse/INSTALLATION-TUMBLEWEED.md). Install with:
+
+```bash
+sudo zypper ar -f https://download.opensuse.org/repositories/home:/VJUnix/openSUSE_Tumbleweed/ hibernate
+sudo zypper ref
+sudo zypper in opensuse-kernel-hibernate-sb
+```
+
+At the blue MOK Manager screen, select **Enroll MOK**. Certificate SHA1 fingerprint:
+`f2:37:75:4d:01:65:b3:7b:05:a3:16:7b:10:07:55:20:48:b3:54:b0`
+
+Debian and manual installation instructions are planned.
 
 ## Credits and license
 
