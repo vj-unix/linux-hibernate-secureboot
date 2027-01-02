@@ -7,7 +7,7 @@ Patched GNU/Linux kernels that support secure boot, along with hibernation suppo
 > [!CAUTION]
 > There are some risks involved from using this custom kernel, so please **use at your own risk**! Risks may include:
 > - **Weaker security** - The patch relaxes kernel lockdown. Someone with root on the running system could tamper with the hibernation image and run code inside the kernel on resume. Disk encryption protects the image while the machine is off, but not while the kernel is running.
-> - **Trust** - As this is a modified kernel, it runs with full control of your machine.  Review the [patch](patches/0001-lockdown-hibernate.patch) and build scripts, or fork and build your own.
+> - **Trust** - As this is a modified kernel, it runs with full control of your machine.  Review the [patches](patches/) and build scripts, or fork and build your own.
 > - **Signing key** - Your key is stored without a passphrase so new kernels can be signed automatically. Anyone with root can use it.
 > - **Boot or data loss** - A kernel may fail to boot or resume. Back up first and keep your distribution's stock kernel installed.
 > - **Delayed updates** - Builds can lag behind a distribution's security updates, or stop if the patch no longer applies.
