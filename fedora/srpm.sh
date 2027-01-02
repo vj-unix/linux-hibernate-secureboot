@@ -19,7 +19,7 @@ sed -i '/^Patch999999/i Patch2: 0001-lockdown-hibernate.patch' kernel.spec
 sed -i '/^ApplyOptionalPatch linux-kernel-test.patch/i ApplyOptionalPatch 0001-lockdown-hibernate.patch' kernel.spec
 sed -i 's/^# define buildid .local/%define buildid .hibernate/' kernel.spec
 sed -i 's/%global signkernel 1/%global signkernel 0/' kernel.spec
-# Same effect as --with baseonly --without debuginfo --without efiuki
+
 sed -i '1i %global _with_baseonly 1\n%global _without_debuginfo 1\n%global _without_efiuki 1' kernel.spec
 
 grep -q '^Patch2: 0001-lockdown' kernel.spec
