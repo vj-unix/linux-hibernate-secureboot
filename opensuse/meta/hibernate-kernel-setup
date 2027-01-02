@@ -1,0 +1,68 @@
+#!/bin/sh
+# Enable lockdown_hibernate on openSUSE Tumbleweed and report what is still missing.
+# Usage: hibernate-kernel-setup [--remove]
+set -eu
+opt=lockdown_hibernate
+cmdline=/etc/kernel/cmdline
+grubcfg=/etc/default/grub
+signer='home:VJUnix OBS Project'
+cert=/etc/uefi/certs/F237754D.crt    # update if the OBS project key changes
+loader=$(sed -n 's/^LOADER_TYPE="\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' /etc/sysconfig/bootloader 2>/dev/null || true)
+
+[ "$(id -u)" = 0 ] || { echo "Run as root." >&2; exit 1; }
+
+case $loader in
+systemd-boot|grub2-bls)
+    [ -s "$cmdline" ] || { echo "$cmdline is missing; add $opt by hand." >&2; exit 1; }
+    if [ "${1:-}" = --remove ]; then
+        sed -i "s/ *\<$opt\>//g" "$cmdline"
+    elif ! grep -qw "$opt" "$cmdline"; then
+        sed -i "1 s/\$/ $opt/" "$cmdline"
+    fi
+    sdbootutil update-all-entries
+    ;;
+grub2|grub2-efi)
+    if [ "${1:-}" = --remove ]; then
+        sed -i "s/ *\<$opt\>//g" "$grubcfg"
+    elif ! grep -qw "$opt" "$grubcfg"; then
+        sed -i "s/^\(GRUB_CMDLINE_LINUX_DEFAULT=\([\"']\).*\)\2/\1 $opt\2/" "$grubcfg"
+    fi
+    grub2-mkconfig -o /boot/grub2/grub.cfg
+    ;;
+*)
+    echo "Unknown bootloader '$loader'; add $opt to the kernel command line by hand." >&2
+    exit 1
+    ;;
+esac
+
+[ "${1:-}" != --remove ] || exit 0
+
+echo
+if ! swapon --show=NAME --noheadings | grep -qv zram; then
+    echo "MISSING: disk-backed swap. See the installation guide."
+fi
+if ! grep -qs 'resume=' /proc/cmdline "$cmdline" "$grubcfg"; then
+    echo "CHECK: no resume= on the kernel command line."
+fi
+
+if ! mokutil --list-enrolled 2>/dev/null | grep -q "$signer"; then
+    echo "The $signer key is not enrolled yet."
+    if [ -t 0 ] && [ -f "$cert" ]; then
+        printf 'Set your own MOK enrollment password? This cancels other pending MOK requests. [y/N] '
+        read -r answer || answer=
+        case $answer in
+        y|Y)
+            mokutil --revoke-import || true
+            mokutil --import "$cert" ||    # asks for the password twice
+                echo "Import failed. Run: mokutil --import $cert"
+            ;;
+        esac
+    fi
+    if mokutil --list-new 2>/dev/null | grep -q "$signer"; then
+        echo "On the next reboot, choose 'Enroll MOK' and enter the password."
+        echo "If you did not set one here, it is usually your root password."
+    else
+        echo "No enrollment request is queued. Run: mokutil --import $cert"
+    fi
+fi
+echo "Then boot the -hibernate entry."
