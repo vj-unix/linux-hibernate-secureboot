@@ -1,0 +1,49 @@
+name: OBS kernel sync
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Prepare the sources but do not commit
+        type: boolean
+        default: false
+      force:
+        description: Sync even if Factory has not changed
+        type: boolean
+        default: false
+
+concurrency: obs-sync
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    container: registry.opensuse.org/opensuse/tumbleweed:latest
+    timeout-minutes: 180
+    steps:
+      - name: Install tools
+        run: zypper -n install osc git tar gzip bzip2 findutils
+
+      - uses: actions/checkout@v4
+
+      - name: Sync to OBS
+        env:
+          OBS_USER: ${{ secrets.OBS_USER }}
+          OBS_PASSWORD: ${{ secrets.OBS_PASSWORD }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          FORCE: ${{ inputs.force }}
+        run: |
+          mkdir -p ~/.config/osc
+          umask 077
+          cat > ~/.config/osc/oscrc <<EOT
+          [general]
+          apiurl = https://api.opensuse.org
+
+          [https://api.opensuse.org]
+          user = $OBS_USER
+          pass = $OBS_PASSWORD
+          credentials_mgr_class = osc.credentials.PlaintextConfigFileCredentialsManager
+          EOT
+          bash opensuse/sync-obs.sh
