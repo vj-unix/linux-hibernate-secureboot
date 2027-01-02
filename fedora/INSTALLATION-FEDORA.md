@@ -3,14 +3,7 @@
 Unofficial Fedora 45 (x86_64) kernels that allow hibernation while Secure Boot is on, distributed through [Fedora COPR](https://copr.fedorainfracloud.org/coprs/vjgamz04/fedora-kernel-hibernate-sb/). Not affiliated with or supported by Fedora.
 
 > [!CAUTION]
-> There are some risks involved from using this custom kernel, so please **use at your own risk**!
-
-- **Weaker security.** The patch relaxes kernel lockdown. Someone with root on the running system could tamper with the hibernation image and run code inside the kernel on resume. Disk encryption protects the image while the machine is off, but not while the kernel is running.
-- **Trust.** As this is a modified kernel, it runs with full control of your machine. I can assure you that this is safe from malware, but you can always fork or maintain your own version if you don't trust this.
-- **Signing key.** Your key is stored without a passphrase so new kernels can be signed automatically. Anyone with root can use it.
-- **Boot or data loss.** A kernel may fail to boot or resume. Back up first and keep a stock Fedora kernel installed.
-- **Delayed updates.** Builds can lag behind Fedora’s security updates, or stop if the patch no longer applies.
-- **Memory on disk.** The hibernation image contains passwords and keys. Use full disk encryption, including your swapfile/partition. Without this, there is no point because an attacker could change your hibernate image while the computer is offline.
+> There are some risks involved from using this custom kernel, so please **use at your own risk**! Please read the risks in the README.md
 
 ## Install
 
@@ -58,9 +51,9 @@ sudo dnf remove fedora-kernel-hibernate-sb 'kernel*hibernate*'
 
 Your key stays in `/etc/hibernate-kernel`.
 
-## How it is built
+## How it works
 
-A nightly GitHub Actions job from cron-job.org runs `.github/workflows/copr.yml`, which in turn runs `srpm.sh`, which patches Fedora’s kernel source package and submits it to COPR together with the metapackage in `meta/`.
+An external schedular from cron-job.org triggers a GitHub Actions job which runs `.github/workflows/copr.yml`, which in turn runs `srpm.sh`, which patches Fedora’s kernel source package and submits it to COPR together with the metapackage in `meta/`.
 
 ## Credits and license
 
